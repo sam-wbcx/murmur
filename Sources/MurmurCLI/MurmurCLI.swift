@@ -6,9 +6,9 @@ import MurmurKit
 struct MurmurCLI: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "murmur-cli",
-        abstract: "Transcribe audio locally with WhisperKit.",
+        abstract: "Transcribe audio files or live microphone input locally with WhisperKit.",
         version: MurmurKit.version,
-        subcommands: [Transcribe.self, Models.self],
+        subcommands: [Transcribe.self, Listen.self, Models.self],
         defaultSubcommand: Transcribe.self
     )
 }
@@ -107,9 +107,9 @@ struct Models: ParsableCommand {
 
 // MARK: - helpers
 
-private func err(_ s: String) {
+func err(_ s: String) {
     FileHandle.standardError.write((s + "\n").data(using: .utf8) ?? Data())
 }
-private func fmt(_ x: Double, _ frac: Int) -> String {
+func fmt(_ x: Double, _ frac: Int) -> String {
     String(format: "%.\(frac)f", x)
 }

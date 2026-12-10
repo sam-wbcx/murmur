@@ -79,6 +79,17 @@ bash scripts/wrap_app.sh
 open build/Murmur.app
 ```
 
+## Command line
+
+`murmur-cli listen` records from the microphone and writes the transcript to stdout when you press Enter (or Ctrl-D). Ctrl-C cancels without output. Status messages go to stderr, so the output can be piped:
+
+```sh
+swift build -c release --product murmur-cli
+"$(swift build -c release --show-bin-path)/murmur-cli" listen | pbcopy
+```
+
+It uses the Murmur app's settings: speech model, input device, custom words, and LLM polish. Override the model with `--model` or the language with `--language` (`auto` detects). The first run asks for microphone access for your terminal app. If nothing is transcribed, it exits with status 1. `murmur-cli transcribe <file>` transcribes an existing audio file.
+
 ## Troubleshooting
 
 If recording does not start, check the Permissions section in Murmur Settings and System Settings → Privacy & Security → Microphone. If text does not appear at the cursor, check Accessibility in the same section. When Murmur says a restart is required, use the onboarding Restart button or quit and reopen the app once.

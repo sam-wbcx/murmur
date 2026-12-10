@@ -118,6 +118,12 @@ public actor LlamaCppPolishEngine: TextPolishEngine {
         llama_memory_clear(llama_get_memory(ctx), true)
     }
 
+    /// Discards llama.cpp and ggml log output for the rest of the process.
+    /// For command-line callers whose stderr is user-facing.
+    public static func silenceLogs() {
+        llama_log_set({ _, _, _ in }, nil)
+    }
+
     /// `llama_backend_init()` must run exactly once per process.
     private static let backendInitOnce: Void = { llama_backend_init() }()
 
