@@ -78,14 +78,22 @@ extension Color {
 
 /// A surface filled with a theme: the field, or for rim themes a thin edge
 /// of the field around a flat centre.
-struct ColourSurface<S: InsettableShape>: View {
-    let field: ColourField
-    let shape: S
-    var moving: Bool = false
-    var cellSize: CGFloat? = nil
-    var rimWidth: CGFloat = 2.2
+public struct ColourSurface<S: InsettableShape>: View {
+    public let field: ColourField
+    public let shape: S
+    public var moving: Bool = false
+    public var cellSize: CGFloat? = nil
+    public var rimWidth: CGFloat = 2.2
 
-    var body: some View {
+    public init(field: ColourField, shape: S, moving: Bool = false, cellSize: CGFloat? = nil, rimWidth: CGFloat = 2.2) {
+        self.field = field
+        self.shape = shape
+        self.moving = moving
+        self.cellSize = cellSize
+        self.rimWidth = rimWidth
+    }
+
+    public var body: some View {
         ZStack {
             ColourFieldView(field: field, moving: moving, cellSize: cellSize)
             if let rim = field.rim {
@@ -98,11 +106,16 @@ struct ColourSurface<S: InsettableShape>: View {
 
 /// The app icon drawn with a colour theme: the Lean mark on the themed tile.
 /// Used for the Dock while Murmur runs and for the About/onboarding mark.
-struct ThemedIconTile: View {
-    let field: ColourField
-    var size: CGFloat
+public struct ThemedIconTile: View {
+    public let field: ColourField
+    public var size: CGFloat
 
-    var body: some View {
+    public init(field: ColourField, size: CGFloat) {
+        self.field = field
+        self.size = size
+    }
+
+    public var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
         ZStack {
             ColourSurface(field: field, shape: shape, cellSize: max(1, size / 30), rimWidth: max(1.5, size * 0.06))
@@ -119,8 +132,8 @@ struct ThemedIconTile: View {
 /// Swaps the Dock icon to match the colour theme while Murmur runs. Finder
 /// and Launchpad keep the Paper icon from the app bundle; Off restores it.
 @MainActor
-enum DockIcon {
-    static func apply(_ theme: ColourTheme) {
+public enum DockIcon {
+    public static func apply(_ theme: ColourTheme) {
         guard let field = theme.field else {
             NSApp.applicationIconImage = nil
             return
@@ -135,7 +148,7 @@ enum DockIcon {
         }
     }
 
-    nonisolated static var current: ColourTheme {
+    public nonisolated static var current: ColourTheme {
         ColourTheme(rawValue: UserDefaults.standard.string(forKey: ColourTheme.defaultsKey) ?? "") ?? .off
     }
 }

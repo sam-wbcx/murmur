@@ -10,8 +10,9 @@ struct Listen: AsyncParsableCommand {
         abstract: "Record from the microphone, then print the transcript.",
         discussion: """
         Recording starts immediately. Press Enter or Ctrl-D to stop and \
-        transcribe; press Ctrl-C to cancel without output. Uses the Murmur \
-        app's settings (speech model, input device, custom words, polish).
+        transcribe; press Ctrl-C to cancel without output. Shows the Murmur \
+        app's listening pill at the top of the screen and uses the app's \
+        settings (speech model, input device, custom words, polish, HUD style).
         """
     )
 
@@ -48,8 +49,13 @@ struct Listen: AsyncParsableCommand {
         }
         let polishWarmup = polishEngine.map { engine in Task { try? await engine.warm() } }
 
+        let hud = await ListenHUD(defaults: settings.defaults)
         let recorder = AudioRecorder()
+        recorder.levelHandler = { level in
+            MainActor.assumeIsolated { hud.pushLevel(level) }
+        }
         let recordingURL = try recorder.start(inputDeviceUID: settings.inputDeviceUID)
+        await hud.showRecording()
         let interruptWatcher = cancelOnInterrupt(recorder: recorder, recordingURL: recordingURL)
         defer {
             interruptWatcher.cancel()
@@ -59,6 +65,7 @@ struct Listen: AsyncParsableCommand {
         err("● Recording — press Enter to stop, Ctrl-C to cancel.")
         await waitForEnterOrEndOfInput()
         _ = recorder.stop()
+        await hud.showTranscribing()
         err("◇ Transcribing…")
 
         let engine = try await engineLoad.value
@@ -74,6 +81,9 @@ struct Listen: AsyncParsableCommand {
             throw ExitCode.failure
         }
 
+        if polishEngine != nil {
+            await hud.showPolishing()
+        }
         let polished = await PolishPipeline.polish(
             transcript,
             engine: polishEngine,
@@ -85,11 +95,13 @@ struct Listen: AsyncParsableCommand {
             )
         )
         print(polished.text)
+        fflush(stdout)
 
         if verbose {
             err("  model=\(modelID) audio=\(fmt(result.audioSeconds, 2))s wall=\(fmt(result.wallSeconds, 2))s"
                 + " polish=\(polished.llmMillis.map { "\($0)ms" } ?? "regex-only")")
         }
+        await hud.finish()
     }
 }
 
@@ -98,6 +110,7 @@ struct Listen: AsyncParsableCommand {
 struct AppSettings {
     static let appDefaultsDomain = "com.jackammon.murmur"
 
+    let defaults: UserDefaults
     let speechModel: String
     let inputDeviceUID: String?
     let customWords: String?
@@ -110,6 +123,7 @@ struct AppSettings {
         let customPrompt = defaults.string(forKey: "polishSystemPrompt")?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return AppSettings(
+            defaults: defaults,
             speechModel: defaults.string(forKey: "model") ?? "medium",
             inputDeviceUID: defaults.string(forKey: "inputDeviceUID"),
             customWords: defaults.string(forKey: "customWords"),

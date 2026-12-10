@@ -88,7 +88,7 @@ swift build -c release --product murmur-cli
 "$(swift build -c release --show-bin-path)/murmur-cli" listen | pbcopy
 ```
 
-It uses the Murmur app's settings: speech model, input device, custom words, and LLM polish. Override the model with `--model` or the language with `--language` (`auto` detects). The first run asks for microphone access for your terminal app. If nothing is transcribed, it exits with status 1. `murmur-cli transcribe <file>` transcribes an existing audio file.
+While it records and transcribes, it shows the same listening pill as the app at the top of the screen. It uses the Murmur app's settings: speech model, input device, custom words, LLM polish, and the pill's HUD style, colour theme and paste animation. Override the model with `--model` or the language with `--language` (`auto` detects). The first run asks for microphone access for your terminal app. If nothing is transcribed, it exits with status 1. `murmur-cli transcribe <file>` transcribes an existing audio file.
 
 ## Troubleshooting
 

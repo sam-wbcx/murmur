@@ -1,4 +1,5 @@
 import SwiftUI
+import MurmurHUD
 import AppKit
 import MurmurKit
 import MurmurDesign

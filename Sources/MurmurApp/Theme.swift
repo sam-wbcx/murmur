@@ -1,42 +1,6 @@
 import SwiftUI
 import AppKit
-
-/// Design tokens and shared SwiftUI components.
-///
-/// Murmur follows the system: system fonts, semantic colours that adapt to
-/// light and dark appearances, and native controls where they exist. Brand
-/// character lives in two marks (`Marks.swift`): the Lean logo (menu bar,
-/// popover header, About, app icon) and the round-stipple dot wave
-/// (listening HUD, popover live wave).
-
-enum Theme {
-    // MARK: - Status colours (system colours adapt to appearance and contrast)
-
-    static let success = Color(nsColor: .systemGreen)
-    static let caution = Color(nsColor: .systemOrange)
-    static let alert   = Color(nsColor: .systemRed)
-
-    /// 1 pt card stroke — works in both light and dark mode.
-    static let hairline = Color.primary.opacity(0.08)
-
-    // MARK: - Spacing scale
-
-    static let s4:  CGFloat = 4
-    static let s8:  CGFloat = 8
-    static let s12: CGFloat = 12
-    static let s16: CGFloat = 16
-    static let s24: CGFloat = 24
-    static let s32: CGFloat = 32
-
-    // MARK: - Corner radius scale
-
-    /// Inline pills: status badges, small chips, buttons.
-    static let rInline:   CGFloat = 6
-    /// Cards: banners, transcript card, settings rows.
-    static let rCard:     CGFloat = 10
-    /// Floating chrome: the overlay card.
-    static let rFloating: CGFloat = 18
-}
+import MurmurHUD
 
 // MARK: - Typography roles
 
@@ -208,27 +172,4 @@ extension ButtonStyle where Self == MurmurButtonStyle {
     static var murmurNeutralSmall: MurmurButtonStyle { MurmurButtonStyle(variant: .neutral, size: .small) }
     static var murmurPrimarySmall: MurmurButtonStyle { MurmurButtonStyle(variant: .primary, size: .small) }
     static var murmurDestructiveSmall: MurmurButtonStyle { MurmurButtonStyle(variant: .destructive, size: .small) }
-}
-
-// MARK: - Visual effect
-
-/// `NSVisualEffectView` bridge. `appearance` pins the material to light or
-/// dark regardless of the system setting (used by the overlay HUD).
-struct VisualEffect: NSViewRepresentable {
-    let material: NSVisualEffectView.Material
-    let blending: NSVisualEffectView.BlendingMode
-    var appearance: NSAppearance.Name? = nil
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.state = .active
-        updateNSView(v, context: context)
-        return v
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blending
-        nsView.appearance = appearance.flatMap(NSAppearance.init(named:))
-    }
 }

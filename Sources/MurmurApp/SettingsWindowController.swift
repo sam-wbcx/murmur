@@ -1,4 +1,5 @@
 import AppKit
+import MurmurHUD
 import SwiftUI
 
 /// Hosts `SettingsView` in a regular NSWindow. The app target doesn't use

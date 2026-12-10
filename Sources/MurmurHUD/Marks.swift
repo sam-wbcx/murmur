@@ -15,7 +15,7 @@ import MurmurDesign
 // MARK: - Dot wave
 
 /// What the dot wave shows.
-enum DotWaveMotion: Equatable {
+public enum DotWaveMotion: Equatable {
     /// Live input: 0…1 levels, oldest first.
     case live([Float])
     /// A slow travelling swell, for transcribing and polishing.
@@ -33,10 +33,16 @@ enum DotWaveMotion: Equatable {
 /// Live heights glide towards each new level instead of stepping. Uses
 /// `TimelineView` + `Canvas` at up to 30 fps, paused for still states and
 /// Reduce Motion.
-struct DotWave: View {
-    var motion: DotWaveMotion
-    var grid: DotGrid = .hud
-    var dotSize: CGFloat = 1.8
+public struct DotWave: View {
+    public var motion: DotWaveMotion
+    public var grid: DotGrid = .hud
+    public var dotSize: CGFloat = 1.8
+
+    public init(motion: DotWaveMotion, grid: DotGrid = .hud, dotSize: CGFloat = 1.8) {
+        self.motion = motion
+        self.grid = grid
+        self.dotSize = dotSize
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var smoother = HeightSmoother()
@@ -48,7 +54,7 @@ struct DotWave: View {
         }
     }
 
-    var body: some View {
+    public var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animates)) { timeline in
             Canvas { context, size in
                 let dots = litDots(at: timeline.date)
@@ -109,12 +115,17 @@ final class HeightSmoother {
 
 /// The Lean mark as a SwiftUI shape, scaled to fit its frame. Fill it with
 /// any style; the pills are stroked capsules built into the path.
-struct LeanMarkShape: Shape {
-    var pills: [LeanMark.Pill] = LeanMark.pills
+public struct LeanMarkShape: Shape {
+    public var pills: [LeanMark.Pill] = LeanMark.pills
     /// Stroke on the 16 × 14 box; use `LeanMark.menuBarThickness` at 16 pt.
-    var thickness: Double = LeanMark.thickness
+    public var thickness: Double = LeanMark.thickness
 
-    func path(in rect: CGRect) -> Path {
+    public init(pills: [LeanMark.Pill] = LeanMark.pills, thickness: Double = LeanMark.thickness) {
+        self.pills = pills
+        self.thickness = thickness
+    }
+
+    public func path(in rect: CGRect) -> Path {
         let k = min(rect.width / LeanMark.width, rect.height / LeanMark.height)
         let origin = CGPoint(x: rect.midX - LeanMark.width * k / 2, y: rect.midY - LeanMark.height * k / 2)
         var path = Path()
@@ -156,14 +167,18 @@ enum LeanGeometry {
 
 /// The brand mark for About and onboarding: the Lean mark on a Paper tile,
 /// matching the app icon, or on the chosen colour theme's tile.
-struct MurmurMark: View {
-    var size: CGFloat
+public struct MurmurMark: View {
+    public var size: CGFloat
     @AppStorage(ColourTheme.defaultsKey) private var colourTheme: ColourTheme = .off
 
-    static let paper = Color(red: 0.969, green: 0.961, blue: 0.945)  // #F7F5F1
-    static let ink = Color(red: 0.090, green: 0.078, blue: 0.059)    // #17140F
+    public static let paper = Color(red: 0.969, green: 0.961, blue: 0.945)  // #F7F5F1
+    public static let ink = Color(red: 0.090, green: 0.078, blue: 0.059)    // #17140F
 
-    var body: some View {
+    public init(size: CGFloat) {
+        self.size = size
+    }
+
+    public var body: some View {
         if let field = colourTheme.field {
             ThemedIconTile(field: field, size: size)
                 .shadow(color: .black.opacity(0.14), radius: size * 0.05, y: size * 0.025)
@@ -194,8 +209,8 @@ struct MurmurMark: View {
 // MARK: - Menu bar
 
 /// Template images for the status item: the Lean mark at 16 × 14 pt.
-enum StatusGlyph {
-    enum Kind: Equatable {
+public enum StatusGlyph {
+    public enum Kind: Equatable {
         /// The mark at rest.
         case rest
         /// Pill lengths follow the microphone.
@@ -209,7 +224,7 @@ enum StatusGlyph {
     private static let badgeWidth: CGFloat = 4
 
     /// - Parameter badge: adds a small dot at the top right, e.g. an update is ready.
-    static func image(_ kind: Kind, badge: Bool = false) -> NSImage {
+    public static func image(_ kind: Kind, badge: Bool = false) -> NSImage {
         let size = NSSize(width: LeanMark.width + (badge ? badgeWidth : 0), height: LeanMark.height)
         let pills: [LeanMark.Pill]
         switch kind {

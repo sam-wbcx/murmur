@@ -1,4 +1,5 @@
 import AppKit
+import MurmurHUD
 import AVFoundation
 import SwiftUI
 import Combine
@@ -191,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observePhaseForIcon()
         observeLevelsForIcon()
         observeColourThemeForDockIcon()
-        overlay = RecordingOverlay(state: appState)
+        overlay = RecordingOverlay(state: appState, onStop: { [weak self] in self?.overlayStopRecording() })
 
         // Connect download progress to AppState and resume interrupted downloads
         // from the previous launch.

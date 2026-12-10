@@ -1,4 +1,5 @@
 import SwiftUI
+import MurmurHUD
 import MurmurKit
 
 /// Drives the "Test" mic-level UI in Settings and onboarding. Wraps a

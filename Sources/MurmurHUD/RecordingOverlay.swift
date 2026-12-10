@@ -5,21 +5,27 @@ import Combine
 import MurmurKit
 import MurmurDesign
 
-///
 /// A small HUD near the top of the screen surfacing recording / transcribing
 /// state independently of the menu-bar icon. Click-through; never steals focus.
 /// Lifecycle is driven by `AppState.phase` via Combine — we never call
 /// show/hide directly from the orchestrator.
 @MainActor
-final class RecordingOverlay {
+public final class RecordingOverlay {
     private var panel: NSPanel?
     private var hostingView: OverlayHostingView<OverlayPill>?
     private var cancellable: AnyCancellable?
     private let state: AppState
-    private let model = OverlayModel()
+    private let model: OverlayModel
+    private let defaults: UserDefaults
 
-    init(state: AppState) {
+    /// - Parameters:
+    ///   - defaults: where the HUD style, colour theme and paste animation
+    ///     preferences are read from; the CLI passes the app's domain.
+    ///   - onStop: called by the Overlay card's Stop button.
+    public init(state: AppState, defaults: UserDefaults = .standard, onStop: @escaping () -> Void = {}) {
         self.state = state
+        self.defaults = defaults
+        self.model = OverlayModel(onStop: onStop)
         cancellable = state.$phase
             .receive(on: DispatchQueue.main)
             .sink { [weak self] phase in
@@ -49,7 +55,7 @@ final class RecordingOverlay {
                 // Pasted: play the paste animation inside the pill, then the
                 // whole HUD — surface, dots and clock together — fades out.
                 let animation = PasteAnimation(
-                    rawValue: UserDefaults.standard.string(forKey: PasteAnimation.defaultsKey) ?? ""
+                    rawValue: defaults.string(forKey: PasteAnimation.defaultsKey) ?? ""
                 ) ?? .default
                 model.paste = OverlayModel.Paste(
                     animation: animation, start: Date(),
@@ -88,7 +94,7 @@ final class RecordingOverlay {
     private func ensurePanel() {
         if panel != nil { return }
 
-        let pill = OverlayPill(state: state, model: model)
+        let pill = OverlayPill(state: state, model: model, defaults: defaults)
         let host = OverlayHostingView(rootView: pill)
         host.frame = NSRect(origin: .zero, size: OverlayPill.size(for: state, pasting: model.paste != nil))
 
@@ -192,6 +198,12 @@ final class OverlayModel: ObservableObject {
 
     /// Set while the paste animation plays.
     @Published var paste: Paste?
+
+    let onStop: () -> Void
+
+    init(onStop: @escaping () -> Void) {
+        self.onStop = onStop
+    }
 }
 
 // MARK: - SwiftUI pill
@@ -210,9 +222,16 @@ final class OverlayModel: ObservableObject {
 struct OverlayPill: View {
     @ObservedObject var state: AppState
     @ObservedObject var model: OverlayModel
-    @AppStorage(HUDStyle.defaultsKey) private var style: HUDStyle = .dark
-    @AppStorage(ColourTheme.defaultsKey) private var colourTheme: ColourTheme = .off
+    @AppStorage private var style: HUDStyle
+    @AppStorage private var colourTheme: ColourTheme
     @Environment(\.colorScheme) private var systemScheme
+
+    init(state: AppState, model: OverlayModel, defaults: UserDefaults) {
+        self.state = state
+        self.model = model
+        _style = AppStorage(wrappedValue: .dark, HUDStyle.defaultsKey, store: defaults)
+        _colourTheme = AppStorage(wrappedValue: .off, ColourTheme.defaultsKey, store: defaults)
+    }
 
     var body: some View {
         let size = Self.size(for: state, pasting: model.paste != nil)
@@ -387,7 +406,7 @@ struct OverlayPill: View {
                     .frame(width: 44, height: 18)
                 Spacer()
                 clock
-                if Self.showsStopButton(state) { StopButton() }
+                if Self.showsStopButton(state) { StopButton(action: model.onStop) }
             }
             Text(cardText.isEmpty ? "Listening for words…" : String(cardText.suffix(240)))
                 .font(.system(size: 15))
@@ -431,12 +450,11 @@ struct OverlayPill: View {
 /// activates Murmur, so the app being dictated into keeps focus and the
 /// paste lands there.
 private struct StopButton: View {
+    let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
-        Button {
-            (NSApp.delegate as? AppDelegate)?.overlayStopRecording()
-        } label: {
+        Button(action: action) {
             HStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                     .frame(width: 7, height: 7)

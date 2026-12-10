@@ -80,10 +80,23 @@ let package = Package(
             ],
             path: "Sources/MurmurKit"
         ),
+        // The listening HUD (the pill at the top of the screen) and the
+        // state that drives it. Shared so `murmur-cli listen` shows the
+        // same pill as the app.
+        .target(
+            name: "MurmurHUD",
+            dependencies: [
+                "MurmurKit",
+                "MurmurPlatform",
+                "MurmurDesign",
+            ],
+            path: "Sources/MurmurHUD"
+        ),
         .executableTarget(
             name: "MurmurCLI",
             dependencies: [
                 "MurmurKit",
+                "MurmurHUD",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
             ],
             path: "Sources/MurmurCLI"
@@ -93,6 +106,7 @@ let package = Package(
             dependencies: [
                 "MurmurKit",
                 "MurmurDesign",
+                "MurmurHUD",
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             path: "Sources/MurmurApp"
